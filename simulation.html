@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CryptoLink Simulation</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#ffffff;--card:#eaf3f4;--text:#0b1f2a;--muted:#5c6b77;--accent:#0b7f7b;--accent-text:#ffffff;--ok:#2e7d5b;--bad:#d64933;--warn:#b7791f;--line:#c7d6da;--code:#0b1f2a;--code-text:#bfe9e6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1f2a;--card:#16394a;--text:#eef6f7;--muted:#a9bcc4;--accent:#2fb8b2;--accent-text:#0b1f2a;--ok:#5fd39b;--bad:#ff7a63;--warn:#f5b84a;--line:#2d5668;--code:#071820;--code-text:#bfe9e6}}
+:root[data-theme="dark"]{--bg:#0b1f2a;--card:#16394a;--text:#eef6f7;--muted:#a9bcc4;--accent:#2fb8b2;--accent-text:#0b1f2a;--ok:#5fd39b;--bad:#ff7a63;--warn:#f5b84a;--line:#2d5668;--code:#071820;--code-text:#bfe9e6}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Calibri,"Segoe UI",Arial,sans-serif;line-height:1.4}
+.wrap{max-width:940px;margin:0 auto;padding:16px}
+h1{font-family:Cambria,Georgia,serif;font-size:26px;margin:4px 0}
+.sub{color:var(--muted);margin:0 0 12px;font-size:14px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+button{font:inherit;font-weight:600;border-radius:8px;padding:9px 12px;cursor:pointer;background:var(--card);color:var(--text);border:1px solid var(--line)}
+button.primary{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+button.danger{color:var(--bad)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.tog{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-weight:600;font-size:14px}
+.tog input{width:18px;height:18px}
+.msg{display:flex;gap:8px;margin-bottom:12px}
+.msg input{flex:1;min-width:0;font:inherit;padding:9px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+.stats{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;margin-bottom:10px}
+.stats b{font-size:18px}
+.stage{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:8px;align-items:stretch}
+.node{background:var(--card);border-radius:12px;padding:12px;text-align:center;min-width:0}
+.node .ico{font-size:34px}
+.node b{display:block;font-size:16px}
+.chip{display:inline-block;margin:6px 0;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:700;border:1px solid var(--line);color:var(--muted)}
+.chip.ok{color:var(--ok);border-color:var(--ok)}.chip.bad{color:var(--bad);border-color:var(--bad)}
+.box{font-size:12px;color:var(--muted);word-break:break-word;text-align:left}
+.mid{display:flex;flex-direction:column;justify-content:center;gap:10px;min-width:0;padding:0 2px}
+.atk{text-align:center;color:var(--bad);font-weight:700;font-size:13px}
+.track{position:relative;height:36px}
+.line{position:absolute;left:0;right:0;top:50%;border-top:3px dashed var(--line)}
+#pkt{position:absolute;top:50%;left:0;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:6px;opacity:0;background:var(--accent)}
+.wire{font-family:Consolas,"Courier New",monospace;font-size:11px;background:var(--code);color:var(--code-text);padding:8px;border-radius:8px;word-break:break-all;min-height:64px}
+.fp{margin-top:10px;font-size:13px;color:var(--muted);font-family:Consolas,"Courier New",monospace;word-break:break-word}
+.log{margin-top:12px;background:var(--card);border-radius:12px;padding:10px 12px;max-height:340px;overflow-y:auto;font-size:14px}
+.log div{padding:4px 0;border-bottom:1px solid var(--line)}
+.log div:last-child{border-bottom:0}
+.t-info{color:var(--text)}.t-ok{color:var(--ok);font-weight:600}.t-bad{color:var(--bad);font-weight:600}.t-step{color:var(--muted)}.t-head{color:var(--accent);font-weight:700;font-size:16px;padding-top:10px}
+@media (max-width:560px){h1{font-size:22px}.node .ico{font-size:26px}.node b{font-size:14px}.stage{gap:5px}.node{padding:8px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>CryptoLink Simulation</h1>
+<p class="sub">Real cryptography runs in your browser (ECDH, ECDSA, HKDF, AES-GCM). Press “Run full demo” to see the same attacks first without protection, then with CryptoLink.</p>
+
+<div class="actions">
+  <button class="primary" id="bDemo">▶ Run full demo</button>
+  <button id="bHand">1. Handshake</button>
+  <button id="bSend" disabled>Client sends</button>
+  <button id="bReply" disabled>Server replies</button>
+  <button class="danger" id="bEav" disabled>Attack: eavesdrop</button>
+  <button class="danger" id="bTamper" disabled>Attack: tamper</button>
+  <button class="danger" id="bReplay" disabled>Attack: replay</button>
+  <button class="danger" id="bFake">Attack: fake server</button>
+  <button id="bReset">Reset</button>
+</div>
+<label class="tog"><input type="checkbox" id="prot" checked> CryptoLink protection ON (untick to see what happens without it)</label>
+<div class="msg"><input id="txt" value="Hello, this is secret" maxlength="60" aria-label="Message to send"></div>
+<div class="stats">
+  <span>Messages delivered: <b id="n_ok">0</b></span>
+  <span style="color:var(--ok)">Attacks blocked: <b id="n_blk">0</b></span>
+  <span style="color:var(--bad)">Attacks succeeded: <b id="n_hit">0</b></span>
+</div>
+
+<div class="stage">
+  <div class="node"><div class="ico">💻</div><b>Client</b><span class="chip" id="cs">Not connected</span><div class="box" id="cbox">Nothing yet</div></div>
+  <div class="mid">
+    <div class="atk">🕵️ Attacker can see and change everything on the wire</div>
+    <div class="track"><div class="line"></div><div id="pkt"></div></div>
+    <div class="wire" id="wire">On the wire: nothing yet</div>
+  </div>
+  <div class="node"><div class="ico">🖥️</div><b>Server</b><span class="chip" id="ss">Not connected</span><div class="box" id="sbox">Nothing yet</div></div>
+</div>
+<div class="fp" id="fp">Session key fingerprint: not established yet</div>
+<div class="log" id="log" aria-live="polite"></div>
+</div>
+
+<script>
+const enc = new TextEncoder(), dec = new TextDecoder();
+const $ = id => document.getElementById(id);
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+const cat = (...a) => { const o = new Uint8Array(a.reduce((s, x) => s + x.length, 0)); let p = 0; for (const x of a) { o.set(x, p); p += x.length; } return o; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const ECDSA = { name: "ECDSA", hash: "SHA-256" };
+const prot = () => $("prot").checked;
+const stat = id => { $(id).textContent = (+$(id).textContent || 0) + 1; };
+const setBox = (id, t) => { $(id).textContent = t; };
+
+let identity, sess = null, lastPkt = null, busy = false;
+
+function log(type, msg) {
+  const d = document.createElement("div"); d.className = "t-" + type; d.textContent = msg;
+  $("log").appendChild(d); $("log").scrollTop = $("log").scrollHeight;
+  if (window.__log) window.__log(type, msg);
+}
+function chip(id, text, cls) { const e = $(id); e.textContent = text; e.className = "chip " + (cls || ""); }
+function plain(text, note) { $("wire").textContent = "On the wire: " + text + (note ? "   ← " + note : ""); }
+function wire(bytes, note, anat) {
+  const w = $("wire"); w.textContent = "";
+  const add = (t, c) => { const s = document.createElement("span"); s.textContent = t; if (c) s.style.color = c; w.appendChild(s); };
+  add("On the wire (" + bytes.length + " bytes): ");
+  if (anat && bytes.length >= 36) {
+    const n = bytes.length;
+    [[0, 8, "var(--warn)", "seq="], [8, 20, "#7fd6d1", " nonce="], [20, n - 16, "var(--code-text)", " ciphertext="], [n - 16, n, "var(--bad)", " tag="]]
+      .forEach(([a, b, c, l]) => add(l + hex(bytes.slice(a, b)).slice(0, 20) + (b - a > 10 ? "…" : ""), c));
+  } else add(hex(bytes).slice(0, 120) + (bytes.length > 60 ? "…" : ""));
+  if (note) add("   ← " + note);
+}
+function fly(dir, color) {
+  const p = $("pkt"); p.style.background = color || "var(--accent)"; p.style.opacity = 1;
+  const a = p.animate([{ left: dir > 0 ? "0%" : "100%" }, { left: dir > 0 ? "100%" : "0%" }], { duration: 800, easing: "ease-in-out", fill: "forwards" });
+  return a.finished.then(() => { p.style.opacity = 0; });
+}
+function setBusy(b) {
+  busy = b;
+  ["bDemo", "bFake", "bReset", "prot"].forEach(i => $(i).disabled = b);
+  $("bHand").disabled = b || !prot();
+  const rdy = !prot() || !!sess;
+  ["bSend", "bReply", "bEav", "bTamper", "bReplay"].forEach(i => $(i).disabled = b || !rdy);
+}
+
+// ---------- crypto ----------
+const newEcdh = () => crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+const rawPub = async k => new Uint8Array(await crypto.subtle.exportKey("raw", k.publicKey));
+async function deriveKeys(priv, peerRaw, salt) {
+  const peer = await crypto.subtle.importKey("raw", peerRaw, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const bits = await crypto.subtle.deriveBits({ name: "ECDH", public: peer }, priv, 256);
+  const base = await crypto.subtle.importKey("raw", bits, "HKDF", false, ["deriveKey", "deriveBits"]);
+  const k = info => crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt, info: enc.encode(info) }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  const fp = hex(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt, info: enc.encode("fingerprint") }, base, 48));
+  return { c2s: await k("client-to-server"), s2c: await k("server-to-client"), fp };
+}
+async function handshake(signerKey, who) {
+  log("head", who === "real" ? "Handshake" : "Fake server handshake");
+  const c = await newEcdh(), cp = await rawPub(c);
+  log("info", "1. Client → Server: sends a fresh (ephemeral) ECDH public key.");
+  wire(cp, "client public key"); await fly(1);
+  const s = await newEcdh(), sp = await rawPub(s), transcript = cat(cp, sp);
+  const sig = new Uint8Array(await crypto.subtle.sign(ECDSA, signerKey.privateKey, transcript));
+  log("info", who === "real"
+    ? "2. Server: makes its own ephemeral key and signs both keys with its identity key (ECDSA)."
+    : "2. Attacker pretends to be the server and signs with his OWN key.");
+  wire(cat(sp, sig), "server key + signature"); await fly(-1, "var(--warn)");
+  const ok = await crypto.subtle.verify(ECDSA, identity.publicKey, sig, transcript);
+  if (!ok) { log("bad", "3. Client: signature INVALID. Not the real server. Connection closed. ✖"); chip("cs", "Rejected fake server", "bad"); return null; }
+  log("ok", "3. Client: signature is valid (checked against the pinned server key). ✔");
+  const ck = await deriveKeys(c.privateKey, sp, transcript), sk = await deriveKeys(s.privateKey, cp, transcript);
+  log("info", "4. Both sides derive the same AES-256 keys with HKDF. The key itself was never sent.");
+  return { ck, sk, cfp: ck.fp, sfp: sk.fp, cs: 0, ss: 0, sr: 0, cr: 0 };
+}
+async function seal(text, dir) {
+  const c = dir === "c", key = c ? sess.ck.c2s : sess.sk.s2c, n = c ? sess.cs++ : sess.ss++;
+  const seq = new Uint8Array(8); new DataView(seq.buffer).setBigUint64(0, BigInt(n));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: seq }, key, enc.encode(text)));
+  return cat(seq, iv, ct);
+}
+async function open(pkt, dir) {
+  const c = dir === "c", key = c ? sess.sk.c2s : sess.ck.s2c;
+  const seq = pkt.slice(0, 8), iv = pkt.slice(8, 20), ct = pkt.slice(20);
+  let pt;
+  try { pt = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv, additionalData: seq }, key, ct)); }
+  catch (e) { return { err: "tamper", msg: "GCM tag check FAILED, so the message was modified. Rejected. ✖" }; }
+  const n = Number(new DataView(seq.buffer, seq.byteOffset).getBigUint64(0)), exp = c ? sess.sr : sess.cr;
+  if (n < exp) return { err: "replay", msg: "Sequence " + n + " was already seen, so this is a replay. Rejected. ✖" };
+  if (c) sess.sr = n + 1; else sess.cr = n + 1;
+  return { text: dec.decode(pt) };
+}
+
+// ---------- actions ----------
+async function doHandshake() {
+  sess = await handshake(identity, "real");
+  if (sess) {
+    chip("cs", "Secure channel", "ok"); chip("ss", "Secure channel", "ok");
+    $("fp").textContent = "Session key fingerprint  client: " + sess.cfp + "  server: " + sess.sfp + "  → identical, yet the key never travelled ✔";
+  }
+}
+async function doMsg(dir) {
+  const c = dir === "c", text = c ? ($("txt").value || "hello") : "Hello client, message received";
+  const from = c ? "cbox" : "sbox", to = c ? "sbox" : "cbox", d = c ? 1 : -1;
+  log("head", c ? "Client → Server message" : "Server → Client message");
+  if (!prot()) {
+    setBox(from, "Sent: " + text); plain(text, "attacker READS it directly"); await fly(d, "var(--bad)");
+    setBox(to, "Received: " + text);
+    log("bad", "No protection: “" + text + "” travelled as plain text and anyone on the network can read it. ✖"); return;
+  }
+  const pkt = await seal(text, dir);
+  log("info", "Encrypted “" + text + "” with AES-GCM (random nonce, sequence number, authentication tag).");
+  setBox(from, "Sent: " + text); wire(pkt, "attacker sees only ciphertext", true); await fly(d);
+  const r = await open(pkt, dir);
+  if (r.text !== undefined) { lastPkt = { pkt, dir }; setBox(to, "Received: " + r.text); stat("n_ok"); log("ok", "Tag valid, sequence OK, decrypted “" + r.text + "”. ✔"); }
+  else { log("bad", r.msg); stat("n_blk"); }
+}
+async function doEavesdrop() {
+  log("head", "Attack: eavesdropping");
+  const text = "my password is 1234";
+  setBox("cbox", "Sent: " + text);
+  if (!prot()) {
+    log("info", "Client sends “" + text + "”. The attacker is just listening on the network.");
+    plain(text, "attacker READS it directly"); await fly(1, "var(--bad)");
+    setBox("sbox", "Received: " + text);
+    log("bad", "Attacker read “" + text + "” without any effort. ✖"); stat("n_hit"); return;
+  }
+  const pkt = await seal(text, "c");
+  log("info", "Client sends the same message, encrypted with AES-GCM. The attacker captures the packet.");
+  wire(pkt, "everything the attacker captured", true); await fly(1, "var(--warn)");
+  const r = await open(pkt, "c");
+  if (r.text !== undefined) { lastPkt = { pkt, dir: "c" }; setBox("sbox", "Received: " + r.text); stat("n_ok"); log("ok", "Server decrypted it normally: “" + r.text + "”. ✔"); }
+  const view = [...pkt.slice(20, 44)].map(b => b >= 32 && b < 127 ? String.fromCharCode(b) : "·").join("");
+  log("info", "Attacker tries to read the ciphertext as text: " + view);
+  let cracked = true;
+  try {
+    const guess = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    await crypto.subtle.decrypt({ name: "AES-GCM", iv: pkt.slice(8, 20), additionalData: pkt.slice(0, 8) }, guess, pkt.slice(20));
+  } catch (e) { cracked = false; }
+  if (!cracked) { log("ok", "Attacker tries a guessed AES key: decryption failed, the message stays private. ✔ Blocked"); stat("n_blk"); }
+}
+async function doTamper() {
+  log("head", "Attack: tampering");
+  const text = "pay 100 rupees";
+  setBox("cbox", "Sent: " + text);
+  if (!prot()) {
+    log("info", "Client sends “" + text + "” as plain text.");
+    plain("pay 100 rupees  →  attacker edits to  →  pay 900 rupees", "no way to detect"); await fly(1, "var(--warn)");
+    setBox("sbox", "Received: pay 900 rupees");
+    log("bad", "Server accepted “pay 900 rupees”. The amount was changed and nobody noticed. ✖"); stat("n_hit"); return;
+  }
+  const pkt = await seal(text, "c");
+  log("info", "Client sends an encrypted “" + text + "”.");
+  wire(pkt, "original", true); await fly(1, "var(--warn)");
+  const bad = pkt.slice(); bad[24] ^= 1;
+  log("info", "Attacker flips ONE bit of the ciphertext in transit.");
+  wire(bad, "byte 24 changed", true); await sleep(500);
+  const r = await open(bad, "c");
+  if (r.err) { log("bad", "Server: " + r.msg); setBox("sbox", "Received: rejected (tampered)"); stat("n_blk"); }
+  else { log("info", "Server accepted it."); }
+}
+async function doReplay() {
+  log("head", "Attack: replay");
+  if (!prot()) {
+    log("info", "Attacker re-sends an old message he recorded: “pay 100 rupees”.");
+    plain("pay 100 rupees", "old message again"); await fly(1, "var(--warn)");
+    setBox("sbox", "Received: pay 100 rupees (again)");
+    log("bad", "Server accepted the duplicate, so the payment happens twice. ✖"); stat("n_hit"); return;
+  }
+  if (!lastPkt) { log("info", "Send a normal message first, then replay it."); return; }
+  log("info", "Attacker re-sends an old, perfectly valid packet he recorded earlier.");
+  wire(lastPkt.pkt, "old packet again", true); await fly(lastPkt.dir === "c" ? 1 : -1, "var(--warn)");
+  const r = await open(lastPkt.pkt, lastPkt.dir);
+  if (r.err) { log("bad", "Receiver: " + r.msg); setBox(lastPkt.dir === "c" ? "sbox" : "cbox", "Received: rejected (replay)"); stat("n_blk"); }
+  else log("info", "Accepted.");
+}
+async function doFake() {
+  if (!prot()) {
+    log("head", "Attack: fake server");
+    log("info", "Attacker pretends to be the server.");
+    await fly(1, "var(--warn)"); await fly(-1, "var(--warn)");
+    chip("ss", "Fake server trusted", "bad");
+    log("bad", "The client has no way to check who it is talking to, so it trusts the attacker. ✖"); stat("n_hit"); return;
+  }
+  const fakeKey = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);
+  const r = await handshake(fakeKey, "fake");
+  if (!r) stat("n_blk");
+}
+async function doReset() {
+  identity = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);
+  sess = null; lastPkt = null; $("log").textContent = ""; $("prot").checked = true;
+  ["n_ok", "n_blk", "n_hit"].forEach(i => { $(i).textContent = "0"; });
+  chip("cs", "Not connected"); chip("ss", "Not connected");
+  setBox("cbox", "Nothing yet"); setBox("sbox", "Nothing yet");
+  $("wire").textContent = "On the wire: nothing yet";
+  $("fp").textContent = "Session key fingerprint: not established yet";
+  log("info", "Ready. The client already knows the real server’s public key (key pinning). Press “Run full demo”, or go step by step.");
+  setBusy(false);
+}
+async function runDemo() {
+  await doReset(); setBusy(true);
+  $("prot").checked = false;
+  log("head", "PART 1: WITHOUT protection");
+  await doMsg("c"); await sleep(500);
+  await doEavesdrop(); await sleep(500);
+  await doTamper(); await sleep(500);
+  await doReplay(); await sleep(500);
+  await doFake(); await sleep(900);
+  $("prot").checked = true; sess = null; lastPkt = null;
+  chip("cs", "Not connected"); chip("ss", "Not connected"); setBox("cbox", "Nothing yet"); setBox("sbox", "Nothing yet");
+  log("head", "PART 2: WITH CryptoLink");
+  await doHandshake(); await sleep(500);
+  await doMsg("c"); await sleep(500);
+  await doMsg("s"); await sleep(500);
+  await doEavesdrop(); await sleep(500);
+  await doTamper(); await sleep(500);
+  await doReplay(); await sleep(500);
+  await doFake(); await sleep(300);
+  log("ok", "Result: without protection every attack worked. With CryptoLink, eavesdropping, tampering, replay and the fake server were all blocked.");
+}
+const guard = fn => async () => { if (busy) return; setBusy(true); try { await fn(); } catch (e) { log("bad", "Error: " + e.message); } setBusy(false); };
+$("bDemo").onclick = guard(runDemo);
+$("bHand").onclick = guard(doHandshake);
+$("bSend").onclick = guard(() => doMsg("c"));
+$("bReply").onclick = guard(() => doMsg("s"));
+$("bEav").onclick = guard(doEavesdrop);
+$("bTamper").onclick = guard(doTamper);
+$("bReplay").onclick = guard(doReplay);
+$("bFake").onclick = guard(doFake);
+$("bReset").onclick = guard(doReset);
+$("prot").onchange = () => { if (!busy) { setBusy(false); log("info", prot() ? "Protection ON: handshake, encryption, signatures and sequence numbers are active." : "Protection OFF: no handshake, messages travel as plain text."); } };
+doReset();
+</script>
+</body>
+</html>
